@@ -200,7 +200,7 @@ function openCreate() {
   editingId.value = null
   formError.value = ''
   contractFile.value = null
-  Object.assign(form, { titulo: '', descripcion: '', status: 'pendiente', user_id: '' })
+  Object.assign(form, { titulo: '', descripcion: '', status: 'pendiente', user_id: '' }) // Reseta los campos del formulario
   isModalOpen.value = true
 }
 

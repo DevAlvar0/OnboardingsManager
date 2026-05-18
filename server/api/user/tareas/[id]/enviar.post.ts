@@ -16,6 +16,7 @@ export default defineEventHandler(async (event) => {
 
   if (!tarea) throw createError({ statusCode: 404 })
 
+  // Verificamos que la tarea pertenece a un proceso del usuario autenticado
   const { data: proceso } = await supabase
     .from('procesos')
     .select('user_id')
@@ -30,6 +31,7 @@ export default defineEventHandler(async (event) => {
 
   if (tarea.tipo === 'datos_personales') {
     const { name, surname, dni, fecha_nacimiento, domicilio, puesto } = body
+    // Los datos van directamente a la tabla users, no solo a la tarea
     const { error } = await supabase.from('users').update({
       name: name || null,
       surname: surname || null,
@@ -42,20 +44,25 @@ export default defineEventHandler(async (event) => {
     await supabase.from('tareas').update({ status: 'pendiente_revision', completed_at: now }).eq('id', tareaId)
 
   } else if (tarea.tipo === 'politicas') {
+    // Las políticas no requieren revisión del gestor — se auto-aprueban al enviar
     await supabase.from('tareas').update({ status: 'aprobado', completed_at: now }).eq('id', tareaId)
     await completarProcesoSiListo(supabase, tarea.proceso_id)
 
   } else if (tarea.tipo === 'firma_contrato') {
     const { firma_base64 } = body
     if (!firma_base64) throw createError({ statusCode: 400, statusMessage: 'Firma requerida' })
+
+    // El canvas devuelve un data URL — quitamos el prefijo para quedarnos solo con los bytes
     const base64Data = (firma_base64 as string).replace(/^data:image\/png;base64,/, '')
     const buffer = Buffer.from(base64Data, 'base64')
+
     const path = `${user.id}/${tareaId}/firma.png`
     const { error } = await supabase.storage.from('onboarding-docs').upload(path, buffer, {
       contentType: 'image/png',
-      upsert: true,
+      upsert: true, // upsert porque el usuario puede rechazarse y volver a firmar
     })
     if (error) throw createError({ statusCode: 500, statusMessage: error.message })
+
     await supabase.from('tareas').update({
       status: 'pendiente_revision',
       completed_at: now,
@@ -69,6 +76,7 @@ export default defineEventHandler(async (event) => {
   return { success: true }
 })
 
+// Igual que en revisar.patch.ts — se extrae como función para reusar la lógica
 async function completarProcesoSiListo(supabase: any, procesoId: string) {
   const { data: tareas } = await supabase
     .from('tareas')

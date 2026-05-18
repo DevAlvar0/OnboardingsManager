@@ -7,8 +7,10 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 401, statusMessage: 'No autorizado' })
   }
 
+  // FormData porque el body lleva el PDF del contrato junto con los campos de texto
   const parts = await readMultipartFormData(event)
   const get = (name: string) => parts?.find(p => p.name === name)?.data?.toString()
+
   const titulo = get('titulo')
   const descripcion = get('descripcion')
   const user_id = get('user_id')
@@ -18,6 +20,7 @@ export default defineEventHandler(async (event) => {
   if (!user_id) throw createError({ statusCode: 400, statusMessage: 'El usuario es obligatorio' })
   if (!filePart?.data?.length) throw createError({ statusCode: 400, statusMessage: 'El contrato es obligatorio' })
 
+  // Service role para saltarse las políticas RLS en escritura
   const supabase = serverSupabaseServiceRole(event)
 
   const { data: proceso, error: procesoError } = await supabase
@@ -28,6 +31,7 @@ export default defineEventHandler(async (event) => {
 
   if (procesoError) throw createError({ statusCode: 500, statusMessage: procesoError.message })
 
+  // Las 4 tareas se crean automáticamente en el orden del onboarding
   const tareas = [
     { proceso_id: proceso.id, tipo: 'datos_personales', descripcion: 'datos_personales', status: 'pendiente' },
     { proceso_id: proceso.id, tipo: 'subida_dni', descripcion: 'subida_dni', status: 'pendiente' },
@@ -37,6 +41,7 @@ export default defineEventHandler(async (event) => {
 
   const { error: tareasError } = await supabase.from('tareas').insert(tareas)
   if (tareasError) {
+    // Rollback: si las tareas no se crean, no tiene sentido dejar el proceso huérfano
     await supabase.from('procesos').delete().eq('id', proceso.id)
     throw createError({ statusCode: 500, statusMessage: tareasError.message })
   }
@@ -48,6 +53,7 @@ export default defineEventHandler(async (event) => {
     .upload(contratoPath, filePart.data, { contentType: 'application/pdf', upsert: false })
 
   if (storageError) {
+    // Rollback: el proceso sin contrato no es funcional — la cascada elimina las tareas
     await supabase.from('procesos').delete().eq('id', proceso.id)
     throw createError({ statusCode: 500, statusMessage: storageError.message })
   }

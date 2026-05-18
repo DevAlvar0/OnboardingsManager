@@ -19,7 +19,7 @@
       description="Tu firma fue rechazada. Por favor, fírmalo de nuevo."
     />
 
-    <!-- Contract download -->
+    <!-- Descarga del contrato que el gestor subió al crear el proceso -->
     <UCard>
       <div class="flex items-center justify-between gap-4">
         <div class="flex items-center gap-3">
@@ -46,13 +46,13 @@
       </div>
     </UCard>
 
-    <!-- Saved signature (submitted/approved) -->
+    <!-- Muestra la firma que ya enviaron si está en revisión o aprobada -->
     <UCard v-if="['pendiente_revision', 'aprobado'].includes(tarea.status) && tarea.url_firma">
       <p class="text-sm text-gray-500 mb-3">Firma guardada:</p>
       <img :src="tarea.url_firma" alt="Firma guardada" class="max-h-32 rounded-lg border border-gray-200 dark:border-gray-700 bg-white p-2" />
     </UCard>
 
-    <!-- Signature canvas (pending/rejected) -->
+    <!-- Canvas de firma — solo visible si la tarea está pendiente o fue rechazada -->
     <template v-if="['pendiente', 'rechazado'].includes(tarea.status)">
       <UCard>
         <div class="space-y-4">
@@ -63,6 +63,10 @@
             </UButton>
           </div>
 
+          <!--
+            El canvas tiene dimensiones CSS (w-full h-40) pero los atributos width/height
+            se asignan en onMounted con el tamaño real del DOM para evitar distorsión
+          -->
           <canvas
             ref="canvasRef"
             class="w-full h-40 rounded-xl border-2 border-dashed border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-950 cursor-crosshair touch-none block"
@@ -107,6 +111,8 @@ let isDrawing = false
 
 onMounted(() => {
   nextTick(() => {
+    // Asignamos el tamaño real del canvas después del render para que
+    // las coordenadas del ratón coincidan con los píxeles del dibujo
     const canvas = canvasRef.value
     if (!canvas) return
     const rect = canvas.getBoundingClientRect()
@@ -115,6 +121,7 @@ onMounted(() => {
   })
 })
 
+// Calcula la posición relativa al canvas tanto en mouse como en touch
 function getPos(e: MouseEvent | TouchEvent) {
   const canvas = canvasRef.value!
   const rect = canvas.getBoundingClientRect()
@@ -165,6 +172,7 @@ async function submit() {
   loading.value = true
   errorMsg.value = ''
   try {
+    // toDataURL exporta el canvas como PNG en base64 — el servidor lo convierte a binario
     const firma_base64 = canvas.toDataURL('image/png')
     await $fetch(`/api/user/tareas/${props.tarea.id}/enviar`, {
       method: 'POST',

@@ -58,12 +58,14 @@ const politicas = [
 
 const aceptadas = ref<boolean[]>(politicas.map(() => false))
 
+// El botón de envío solo se habilita cuando el usuario ha marcado todas
 const todasAceptadas = computed(() => aceptadas.value.every(Boolean))
 
 async function submit() {
   loading.value = true
   errorMsg.value = ''
   try {
+    // Esta tarea se auto-aprueba en el servidor — no requiere revisión del gestor
     await $fetch(`/api/user/tareas/${props.tarea.id}/enviar`, {
       method: 'POST',
       body: {},

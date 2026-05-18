@@ -26,6 +26,7 @@ export default defineEventHandler(async (event) => {
 
   const nuevoStatus = accion === 'aprobar' ? 'aprobado' : 'rechazado'
 
+  // El filtro .eq('status', 'pendiente_revision') evita aprobar/rechazar dos veces la misma tarea
   const { error } = await supabase
     .from('tareas')
     .update({ status: nuevoStatus })
@@ -34,6 +35,8 @@ export default defineEventHandler(async (event) => {
 
   if (error) throw createError({ statusCode: 500, statusMessage: error.message })
 
+  // Solo al aprobar tiene sentido comprobar si el proceso está terminado
+  // Si se rechaza, el proceso nunca puede completarse hasta que el usuario reenvíe
   if (nuevoStatus === 'aprobado') {
     await completarProcesoSiListo(supabase, tarea.proceso_id)
   }
@@ -41,6 +44,7 @@ export default defineEventHandler(async (event) => {
   return { success: true, status: nuevoStatus }
 })
 
+// Marca el proceso como completado solo si todas sus tareas están aprobadas
 async function completarProcesoSiListo(supabase: any, procesoId: string) {
   const { data: tareas } = await supabase
     .from('tareas')

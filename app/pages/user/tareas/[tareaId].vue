@@ -30,6 +30,7 @@
         />
       </div>
 
+      <!-- El componente se elige dinámicamente según el tipo de tarea -->
       <component :is="componentMap[tarea.tipo]" :tarea="tarea" @updated="refresh" />
 
       <UAlert
@@ -102,6 +103,7 @@ const STATUS_ICON: Record<string, string> = {
   completado: 'i-lucide-circle-check',
 }
 
+// Mapa tipo → componente: cada tipo de tarea tiene su propio formulario
 const componentMap: Record<string, Component> = {
   datos_personales: TareaDatosPersonales,
   subida_dni: TareaSubidaDni,
@@ -109,5 +111,6 @@ const componentMap: Record<string, Component> = {
   firma_contrato: TareaFirmaContrato,
 }
 
+// refresh se pasa al componente hijo para que pueda recargar la tarea tras enviar
 const { data: tarea, refresh } = await useFetch(`/api/user/tareas/${route.params.tareaId}`)
 </script>

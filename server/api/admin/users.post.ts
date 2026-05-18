@@ -17,15 +17,17 @@ export default defineEventHandler(async (event) => {
 
   const supabase = serverSupabaseServiceRole(event)
 
+  // Primero creamos el usuario en auth — así obtenemos el id que usará la tabla users
   const { data, error: authError } = await supabase.auth.admin.createUser({
     email,
     password,
     user_metadata: { rol, name: name || null, surname: surname || null },
-    email_confirm: true,
+    email_confirm: true, // confirmamos el email directamente, no enviamos link
   })
 
   if (authError) throw createError({ statusCode: 400, statusMessage: authError.message })
 
+  // La tabla users espeja auth.users con el mismo id para poder hacer joins
   const { error: dbError } = await supabase
     .from('users')
     .insert({
@@ -39,6 +41,7 @@ export default defineEventHandler(async (event) => {
     })
 
   if (dbError) {
+    // Rollback: si la inserción en DB falla, eliminamos el usuario de auth para no dejar datos inconsistentes
     await supabase.auth.admin.deleteUser(data.user.id)
     throw createError({ statusCode: 400, statusMessage: dbError.message })
   }

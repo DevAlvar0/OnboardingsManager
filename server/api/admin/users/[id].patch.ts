@@ -14,6 +14,7 @@ export default defineEventHandler(async (event) => {
 
   const supabase = serverSupabaseServiceRole(event)
 
+  // Actualizamos los datos en la tabla pública
   const { error: dbError } = await supabase
     .from('users')
     .update({
@@ -29,6 +30,7 @@ export default defineEventHandler(async (event) => {
 
   if (dbError) throw createError({ statusCode: 500, statusMessage: dbError.message })
 
+  // También actualizamos user_metadata en auth para que el middleware de rol funcione correctamente
   const { error: authError } = await supabase.auth.admin.updateUserById(id, {
     user_metadata: { rol, name: name || null, surname: surname || null },
   })

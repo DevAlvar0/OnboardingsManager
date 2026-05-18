@@ -9,15 +9,18 @@ export default defineEventHandler(async (event) => {
 
   const supabase = serverSupabaseServiceRole(event)
 
+  // Solo las tareas que el usuario ya envió y esperan validación del gestor
   const { data: tareas, error } = await supabase
     .from('tareas')
     .select('id, tipo, status, proceso_id, completed_at, archivo_dni_anverso, archivo_dni_reverso, archivo_firma')
     .eq('status', 'pendiente_revision')
-    .order('completed_at')
+    .order('completed_at') // las más antiguas primero — FIFO
 
   if (error) throw createError({ statusCode: 500, statusMessage: error.message })
   if (!tareas?.length) return []
 
+  // Supabase no permite joins directos entre tablas con RLS cuando usamos service role en modo
+  // sin contexto de usuario, así que hacemos las relaciones a mano con Maps para evitar N+1
   const procesoIds = [...new Set(tareas.map(t => t.proceso_id))]
   const { data: procesos } = await supabase
     .from('procesos')
@@ -33,6 +36,7 @@ export default defineEventHandler(async (event) => {
   const procesoMap = Object.fromEntries((procesos ?? []).map(p => [p.id, p]))
   const userMap = Object.fromEntries((usuarios ?? []).map(u => [u.id, u]))
 
+  // Montamos cada revisión con su proceso y usuario ya resueltos
   return tareas.map(tarea => {
     const proceso = procesoMap[tarea.proceso_id]
     const usuario = proceso ? userMap[proceso.user_id] : null

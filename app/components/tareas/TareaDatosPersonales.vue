@@ -72,10 +72,12 @@ const errorMsg = ref('')
 
 const form = reactive({ name: '', surname: '', dni: '', fecha_nacimiento: '', domicilio: '', puesto: '' })
 
+// En revisión o aprobado el formulario es de solo lectura — el usuario no puede modificar
 const readonly = computed(() => ['pendiente_revision', 'aprobado'].includes(props.tarea.status))
 
 onMounted(async () => {
   if (!authUser.value?.id) return
+  // Pre-rellenamos con los datos que ya tiene el usuario en la BD
   const { data } = await supabase
     .from('users')
     .select('name, surname, dni, fecha_nacimiento, domicilio, puesto')
@@ -105,7 +107,7 @@ async function submit() {
       method: 'POST',
       body: { ...form },
     })
-    emit('updated')
+    emit('updated') // avisa a la página padre para recargar el estado de la tarea
   } catch (e: any) {
     errorMsg.value = e?.data?.statusMessage ?? 'Error al guardar los datos.'
   } finally {
