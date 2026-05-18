@@ -17,7 +17,9 @@
       "mcp__plugin_supabase_supabase__execute_sql",
       "mcp__plugin_supabase_supabase__get_logs",
       "mcp__plugin_supabase_supabase__generate_typescript_types",
-      "Bash(Get-ChildItem -Recurse -Depth 3 -Directory)"
+      "Bash(Get-ChildItem -Recurse -Depth 3 -Directory)",
+      "Bash(xargs grep -l \"useDashboard\\\\|toggleSidebar\")",
+      "Bash(dir \"C:\\\\Users\\\\alvar\\\\Desktop\\\\TFG_Alvaro\\\\node_modules\\\\@nuxt\\\\ui\\\\dist\\\\runtime\\\\components\\\\\" | findstr Dashboard)"
     ]
   }
 }

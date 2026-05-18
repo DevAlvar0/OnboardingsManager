@@ -25,7 +25,18 @@
     <UDashboardPanel>
       <template #header>
         <header class="flex items-center justify-between h-16 px-6 border-b border-gray-200 dark:border-gray-800 bg-background shrink-0">
-          <h1 class="text-lg font-semibold text-gray-900 dark:text-white">{{ currentTitle }}</h1>
+          <div class="flex items-center gap-3">
+            <UButton
+              icon="i-lucide-menu"
+              size="sm"
+              variant="ghost"
+              color="neutral"
+              class="lg:hidden"
+              aria-label="Abrir menú"
+              @click="toggleSidebar()"
+            />
+            <h1 class="text-lg font-semibold text-gray-900 dark:text-white">{{ currentTitle }}</h1>
+          </div>
           <div class="flex items-center gap-2">
             <UUser
               :name="authUser?.email"
@@ -58,6 +69,7 @@
 const supabase = useSupabaseClient()
 const authUser = useSupabaseUser()
 const route = useRoute()
+const { toggleSidebar } = useDashboard()
 
 const fullName = ref<string | null>(null)
 
