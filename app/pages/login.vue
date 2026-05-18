@@ -1,126 +1,77 @@
 <template>
-  <UContainer>
-    <UForm v-if="hasAccount">
-      <h1>Login</h1>
-      <UFormField label="email" name="email">
-        <UInput v-model="email" type="email" />
-      </UFormField>
+  <div class="min-h-screen flex flex-col items-center justify-center bg-gray-50 dark:bg-gray-950 p-4">
+    <div class="absolute top-4 right-4">
+      <UColorModeButton size="sm" variant="ghost" color="neutral" />
+    </div>
 
-      <UFormField label="Password" name="password">
-        <UInput v-model="password" type="password" />
-      </UFormField>
+    <div class="w-full max-w-sm space-y-8">
+      <div class="flex justify-center">
+        <AppLogo class="h-8 w-auto text-gray-900 dark:text-white" />
+      </div>
 
-      <UButton
-        type="submit"
-        @click="handleLogin"
+      <UAuthForm
+        icon="i-lucide-lock-keyhole"
+        title="Bienvenido"
+        description="Inicia sesión para acceder a tu panel"
+        :fields="loginFields"
+        :submit="{ label: 'Iniciar sesión', block: true, size: 'lg', loadingAuto: true }"
         :loading="loading"
-        :disabled="loading"
-      >
-        Submit
-      </UButton>
-    </UForm>
-    <UForm v-else>
-      <h1>Register</h1>
-      <UFormField label="email" name="email">
-        <UInput v-model="email" type="email" />
-      </UFormField>
+        @submit="handleLogin"
+      />
 
-      <UFormField label="Password" name="password">
-        <UInput v-model="password" type="password" />
-      </UFormField>
-
-      <UFormField label="Rol" name="password">
-        <UInput v-model="rol" />
-      </UFormField>
-
-      <UButton
-        type="submit"
-        @click="handleRegister"
-        :loading="loading"
-        :disabled="loading"
-      >
-        Register
-      </UButton>
-    </UForm>
-    <UButton @click="hasAccount = !hasAccount">
-      {{ hasAccount ? "¿No tienes cuenta?" : "Ya tengo una cuenta" }}
-    </UButton>
-  </UContainer>
+      <UAlert
+        v-if="errorMsg"
+        color="error"
+        variant="soft"
+        icon="i-lucide-circle-alert"
+        description="Email o contraseña incorrectos"
+      />
+    </div>
+  </div>
 </template>
 
-<script setup>
-const email = ref("");
-const password = ref("");
-const rol = ref("");
-const hasAccount = ref(true);
-const loading = ref(false);
+<script setup lang="ts">
+definePageMeta({ middleware: 'guest' })
 
-const { redirectByRole } = useAuthRedirect();
-const supabase = useSupabaseClient();
+const loading = ref(false)
+const errorMsg = ref('')
 
-async function handleLogin() {
-  if (loading.value) return;
-  loading.value = true;
+const { redirectByRole } = useAuthRedirect()
+const supabase = useSupabaseClient()
+
+const loginFields = [
+  {
+    name: 'email',
+    type: 'email',
+    label: 'Correo electrónico',
+    placeholder: 'tu@correo.com',
+    required: true,
+  },
+  {
+    name: 'password',
+    type: 'password',
+    label: 'Contraseña',
+    placeholder: '••••••••',
+    required: true,
+  },
+]
+
+async function handleLogin({ data }: { data: { email: string; password: string } }) {
+  if (loading.value) return
+  loading.value = true
+  errorMsg.value = ''
 
   try {
-    // 1. Extraemos el error de la respuesta de Supabase
     const { error } = await supabase.auth.signInWithPassword({
-      email: email.value,
-      password: password.value,
-    });
-
-    // 2. Si hay un error (ej. mala contraseña), forzamos a que salte al catch
-    if (error) throw error;
-
-    // 3. Solo si no hubo error, redirigimos
-    await redirectByRole();
-  } catch (error) {
-    console.error("Error al iniciar sesión:", error.message);
-    // Aquí podrías agregar un alert() o una variable reactiva para mostrar un mensaje en el HTML
+      email: data.email,
+      password: data.password,
+    })
+    if (error) throw error
+    await redirectByRole()
+  } catch (err: any) {
+    errorMsg.value = err?.message ?? 'Error al iniciar sesión'
   } finally {
-    loading.value = false;
-  }
-}
-
-async function handleRegister() {
-  if (loading.value) return;
-  loading.value = true;
-
-  try {
-    const { data, error } = await supabase.auth.signUp({
-      email: email.value,
-      password: password.value,
-      options: {
-        // 🔥 MAGIA: Guardamos el rol directamente en el sistema de Auth
-        data: {
-          rol: rol.value,
-        },
-      },
-    });
-
-    if (error) throw error;
-
-    const { error: insertError } = await supabase
-      .from("users")
-      .insert({
-        id: data.user.id,
-        email: email.value,
-        rol: rol.value,
-      });
-
-    if (insertError) {
-      console.error(
-        "Error al insertar en la tabla users:",
-        insertError.message,
-      );
-      throw insertError;
-    }
-
-    await redirectByRole();
-  } catch (error) {
-    console.error(error);
-  } finally {
-    loading.value = false;
+    loading.value = false
   }
 }
 </script>

@@ -1,21 +1,34 @@
-// middleware/auth.ts
-export default defineNuxtRouteMiddleware((to) => {
-    const user = useSupabaseUser()
-  
-    if (!user.value) {
-      return navigateTo('/login')
+export default defineNuxtRouteMiddleware(async (to) => {
+  const supabase = useSupabaseClient()
+
+  const { data: { user } } = await supabase.auth.getUser()
+
+  if (!user) {
+    return navigateTo('/login')
+  }
+
+  const rol = user.user_metadata?.rol
+
+  // Ruta raíz
+  if (to.path === '/') {
+    if (rol === 'gestor') {
+      return navigateTo('/gestor')
     }
-  
-    // Leemos el rol del token
-    const rol = user.value.user_metadata?.rol
-  
-    if (to.path === '/user' || to.path.startsWith('/user/')) {
-      if (rol === 'gestor') return navigateTo('/gestor')
-      return
-    } 
-    
-    else if (to.path === '/gestor' || to.path.startsWith('/gestor/')) {
-      if (rol === 'usuario') return navigateTo('/user')
-      return
+
+    if (rol === 'usuario') {
+      return navigateTo('/user')
     }
-  })
+
+    return navigateTo('/login')
+  }
+
+  // Protección rutas gestor
+  if (to.path.startsWith('/gestor') && rol !== 'gestor') {
+    return navigateTo('/user')
+  }
+
+  // Protección rutas user
+  if (to.path.startsWith('/user') && rol !== 'usuario') {
+    return navigateTo('/gestor')
+  }
+})

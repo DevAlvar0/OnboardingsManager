@@ -8,9 +8,6 @@ export default defineNuxtConfig({
 
   css: ['~/assets/css/main.css'],
 
-  routeRules: {
-    '/': { redirect: '/login' }
-  },
 
   compatibilityDate: '2025-01-15',
 
@@ -26,7 +23,7 @@ export default defineNuxtConfig({
     redirectOptions: {
       login: '/login',
       callback: '/confirm',
-      exclude: ['/login']
+      exclude: ['/login', '/confirm']
     }
   },
   // hacer que la ruta / redirija automaticamente a /login

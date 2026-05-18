@@ -3,7 +3,21 @@
     "allow": [
       "Bash(Get-ChildItem -Path \"C:\\\\Users\\\\alvar\\\\Desktop\\\\TFG_Alvaro\" -Recurse -Directory)",
       "Bash(Select-Object -ExpandProperty FullName)",
-      "PowerShell(head *)"
+      "PowerShell(head *)",
+      "PowerShell(Get-ChildItem -Path \"C:\\\\Users\\\\alvar\\\\Desktop\\\\TFG_Alvaro\" -Recurse -Force | Select-Object FullName | ForEach-Object { $_.FullName } | Sort-Object)",
+      "Bash(git restore *)",
+      "Bash(Remove-Item -Recurse -Force \"app\\\\components\\\\GestorDashboard.vue\", \"app\\\\components\\\\GestorProcesos.vue\", \"app\\\\components\\\\GestorUsuarios.vue\", \"app\\\\components\\\\TareaDetalle.vue\", \"app\\\\composables\\\\useAuthFetch.ts\", \"app\\\\middleware\\\\guest.ts\", \"server\\\\api\\\\admin\\\\procesos.get.ts\", \"server\\\\api\\\\admin\\\\procesos.post.ts\", \"server\\\\api\\\\admin\\\\procesos\", \"server\\\\api\\\\admin\\\\users.get.ts\", \"server\\\\api\\\\admin\\\\users\\\\[id].patch.ts\", \"server\\\\api\\\\admin\\\\users\\\\[id]\", \"server\\\\api\\\\me.patch.ts\", \"server\\\\api\\\\procesos\", \"server\\\\api\\\\user\", \"server\\\\utils\")",
+      "Bash(node -e \"require.resolve\\('valibot'\\)\")",
+      "Bash(pnpm add *)",
+      "Skill(frontend-design)",
+      "Skill(supabase)",
+      "mcp__plugin_supabase_supabase__list_projects",
+      "mcp__plugin_supabase_supabase__list_tables",
+      "mcp__plugin_supabase_supabase__get_advisors",
+      "mcp__plugin_supabase_supabase__execute_sql",
+      "mcp__plugin_supabase_supabase__get_logs",
+      "mcp__plugin_supabase_supabase__generate_typescript_types",
+      "Bash(Get-ChildItem -Recurse -Depth 3 -Directory)"
     ]
   }
 }

@@ -1,10 +1,10 @@
-import { serverSupabaseServiceRole, serverSupabaseUser } from '#supabase/server'
+import { serverSupabaseClient, serverSupabaseServiceRole } from '#supabase/server'
 
 export default defineEventHandler(async (event) => {
-  const requester = await serverSupabaseUser(event)
-  if (!requester) throw createError({ statusCode: 401, statusMessage: 'No autenticado' })
-
-  if (requester.user_metadata?.rol !== 'gestor') {
+  const client = await serverSupabaseClient(event)
+  const { data: { user } } = await client.auth.getUser()
+  if (!user?.id) throw createError({ statusCode: 401, statusMessage: 'No autenticado' })
+  if (user.user_metadata?.rol !== 'gestor') {
     throw createError({ statusCode: 403, statusMessage: 'Sin permisos de gestor' })
   }
 
