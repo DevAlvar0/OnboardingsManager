@@ -1,52 +1,50 @@
 <template>
-  <div class="p-6 space-y-6 max-w-5xl mx-auto">
-    <!-- Stats -->
-    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
-      <UCard v-for="stat in stats" :key="stat.label">
-        <div class="flex items-start justify-between gap-2">
-          <div>
-            <p class="text-xs text-gray-500 dark:text-gray-400 font-medium">{{ stat.label }}</p>
-            <p class="text-2xl font-bold mt-1" :class="stat.color">{{ stat.value }}</p>
-          </div>
-          <div class="size-8 rounded-lg flex items-center justify-center shrink-0" :class="stat.bg">
-            <UIcon :name="stat.icon" class="size-4" :class="stat.color" />
-          </div>
-        </div>
-      </UCard>
+  <div class="p-6 max-w-2xl mx-auto space-y-8">
+    <!-- Header -->
+    <div class="space-y-1">
+      <h2 class="text-xl font-bold text-gray-900 dark:text-white">Tu proceso de incorporación</h2>
+      <p class="text-sm text-gray-500 dark:text-gray-400">
+        Completa cada proceso en orden para finalizar tu incorporación. Haz clic en uno para ver los pasos pendientes.
+      </p>
     </div>
 
-    <!-- Process cards -->
-    <div v-if="procesos.length" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-      <UCard
+    <!-- Process list -->
+    <div v-if="procesos.length" class="space-y-2">
+      <ULink
         v-for="proceso in procesos"
         :key="proceso.id"
-        class="cursor-pointer transition-shadow hover:shadow-md"
-        @click="navigateTo(`/user/procesos/${proceso.id}`)"
+        :to="`/user/procesos/${proceso.id}`"
+        class="group flex items-center gap-4 p-4 rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 hover:border-primary-300 dark:hover:border-primary-700 hover:shadow-sm transition-all"
+        :aria-label="`${proceso.titulo} — ${statusLabel(proceso.status)}`"
       >
-        <div class="flex items-start justify-between gap-2 mb-2">
-          <h3 class="font-semibold text-sm text-gray-900 dark:text-white leading-snug">{{ proceso.titulo }}</h3>
-          <UBadge
-            :color="statusColor(proceso.status)"
-            variant="subtle"
-            size="xs"
-            :label="statusLabel(proceso.status)"
-            class="shrink-0"
-          />
+        <!-- Status icon -->
+        <div class="size-10 rounded-xl shrink-0 flex items-center justify-center" :class="statusBg(proceso.status)">
+          <UIcon :name="statusIcon(proceso.status)" class="size-5" :class="statusIconColor(proceso.status)" />
         </div>
-        <p v-if="proceso.descripcion" class="text-xs text-gray-400 line-clamp-2 mb-4">{{ proceso.descripcion }}</p>
-        <div class="flex items-center gap-1 mt-auto pt-2 border-t border-gray-100 dark:border-gray-800">
-          <UIcon name="i-lucide-calendar" class="size-3 text-gray-400" />
-          <span class="text-xs text-gray-400">{{ formatDate(proceso.created_at) }}</span>
+
+        <!-- Info -->
+        <div class="flex-1 min-w-0">
+          <p class="font-semibold text-sm text-gray-900 dark:text-white truncate">{{ proceso.titulo }}</p>
+          <p v-if="proceso.descripcion" class="text-xs text-gray-400 truncate mt-0.5">{{ proceso.descripcion }}</p>
+          <p class="text-xs text-gray-400 mt-1">Iniciado el {{ formatDate(proceso.created_at) }}</p>
         </div>
-      </UCard>
+
+        <!-- Action -->
+        <div class="flex items-center gap-2 shrink-0">
+          <UBadge :color="statusBadgeColor(proceso.status)" variant="subtle" size="sm" :label="statusLabel(proceso.status)" class="hidden sm:flex" />
+          <span class="text-xs font-medium" :class="actionColor(proceso.status)">{{ actionLabel(proceso.status) }}</span>
+          <UIcon name="i-lucide-chevron-right" class="size-4 text-gray-300 dark:text-gray-600 group-hover:text-primary-500 transition-colors" />
+        </div>
+      </ULink>
     </div>
 
-    <UEmpty
-      v-else
-      icon="i-lucide-clipboard-list"
-      title="Sin procesos asignados"
-      description="Aún no tienes procesos asignados. Contacta con tu gestor."
-    />
+    <div v-else class="py-16 flex flex-col items-center gap-3 text-center">
+      <div class="size-14 rounded-2xl bg-gray-100 dark:bg-gray-800 flex items-center justify-center">
+        <UIcon name="i-lucide-clipboard-list" class="size-7 text-gray-400" />
+      </div>
+      <p class="font-semibold text-gray-700 dark:text-gray-300">Sin procesos asignados</p>
+      <p class="text-sm text-gray-400 max-w-xs">Aún no tienes procesos asignados. Contacta con tu gestor para comenzar.</p>
+    </div>
   </div>
 </template>
 
@@ -65,49 +63,59 @@ interface Proceso {
 const { data: procesosData } = await useFetch<Proceso[]>('/api/user/procesos')
 const procesos = computed(() => procesosData.value ?? [])
 
-const stats = computed(() => [
-  {
-    label: 'Total',
-    value: procesos.value.length,
-    icon: 'i-lucide-clipboard-list',
-    color: 'text-gray-700 dark:text-gray-300',
-    bg: 'bg-gray-100 dark:bg-gray-800',
-    progressColor: 'neutral' as const,
-  },
-  {
-    label: 'Pendientes',
-    value: procesos.value.filter(p => p.status === 'pendiente').length,
-    icon: 'i-lucide-clock',
-    color: 'text-amber-600',
-    bg: 'bg-amber-50 dark:bg-amber-950',
-    progressColor: 'warning' as const,
-  },
-  {
-    label: 'En progreso',
-    value: procesos.value.filter(p => p.status === 'en_progreso').length,
-    icon: 'i-lucide-loader-circle',
-    color: 'text-blue-600',
-    bg: 'bg-blue-50 dark:bg-blue-950',
-    progressColor: 'info' as const,
-  },
-  {
-    label: 'Completados',
-    value: procesos.value.filter(p => p.status === 'completado').length,
-    icon: 'i-lucide-circle-check',
-    color: 'text-green-600',
-    bg: 'bg-green-50 dark:bg-green-950',
-    progressColor: 'success' as const,
-  },
-])
-
-function statusColor(status: string) {
-  const map: Record<string, string> = { pendiente: 'warning', en_progreso: 'info', completado: 'success', cancelado: 'error' }
-  return map[status] ?? 'neutral'
+function statusBg(s: string) {
+  const m: Record<string, string> = {
+    pendiente: 'bg-amber-50 dark:bg-amber-950',
+    en_progreso: 'bg-blue-50 dark:bg-blue-950',
+    completado: 'bg-green-50 dark:bg-green-950',
+    cancelado: 'bg-gray-100 dark:bg-gray-800',
+  }
+  return m[s] ?? 'bg-gray-100 dark:bg-gray-800'
 }
 
-function statusLabel(status: string) {
-  const map: Record<string, string> = { pendiente: 'Pendiente', en_progreso: 'En progreso', completado: 'Completado', cancelado: 'Cancelado' }
-  return map[status] ?? status
+function statusIcon(s: string) {
+  const m: Record<string, string> = {
+    pendiente: 'i-lucide-circle-dashed',
+    en_progreso: 'i-lucide-loader-circle',
+    completado: 'i-lucide-circle-check',
+    cancelado: 'i-lucide-circle-x',
+  }
+  return m[s] ?? 'i-lucide-circle'
+}
+
+function statusIconColor(s: string) {
+  const m: Record<string, string> = {
+    pendiente: 'text-amber-500',
+    en_progreso: 'text-blue-500',
+    completado: 'text-green-500',
+    cancelado: 'text-gray-400',
+  }
+  return m[s] ?? 'text-gray-400'
+}
+
+function statusBadgeColor(s: string) {
+  const m: Record<string, string> = { pendiente: 'warning', en_progreso: 'info', completado: 'success', cancelado: 'neutral' }
+  return m[s] ?? 'neutral'
+}
+
+function statusLabel(s: string) {
+  const m: Record<string, string> = { pendiente: 'Pendiente', en_progreso: 'En progreso', completado: 'Completado', cancelado: 'Cancelado' }
+  return m[s] ?? s
+}
+
+function actionLabel(s: string) {
+  const m: Record<string, string> = { pendiente: 'Comenzar', en_progreso: 'Continuar', completado: 'Ver', cancelado: 'Ver' }
+  return m[s] ?? 'Ver'
+}
+
+function actionColor(s: string) {
+  const m: Record<string, string> = {
+    pendiente: 'text-amber-500',
+    en_progreso: 'text-primary-500',
+    completado: 'text-gray-400',
+    cancelado: 'text-gray-400',
+  }
+  return m[s] ?? 'text-gray-400'
 }
 
 function formatDate(iso: string) {

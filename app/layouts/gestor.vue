@@ -9,7 +9,7 @@
       </template>
 
       <nav class="flex flex-col gap-1 px-3 pt-2">
-        <NuxtLink
+        <ULink
           v-for="item in flatNavItems"
           :key="item.to"
           :to="item.to"
@@ -18,7 +18,7 @@
         >
           <UIcon :name="item.icon" class="size-6" />
           <span class="text-sm font-medium">{{ item.label }}</span>
-        </NuxtLink>
+        </ULink>
       </nav>
     </UDashboardSidebar>
 

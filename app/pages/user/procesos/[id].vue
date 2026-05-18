@@ -25,7 +25,7 @@
           <span class="text-xs text-gray-400">{{ completadas }} / {{ proceso.tareas.length }} completadas</span>
         </div>
 
-        <NuxtLink
+        <ULink
           v-for="tarea in tareasOrdenadas"
           :key="tarea.id"
           :to="`/user/tareas/${tarea.id}`"
@@ -56,7 +56,7 @@
               <UIcon name="i-lucide-chevron-right" class="size-4 text-gray-300 shrink-0" />
             </div>
           </UCard>
-        </NuxtLink>
+        </ULink>
 
         <UEmpty
           v-if="!proceso.tareas.length"

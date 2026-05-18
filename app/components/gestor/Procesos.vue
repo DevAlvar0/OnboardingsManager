@@ -76,13 +76,22 @@
             <UTextarea v-model="form.descripcion" placeholder="Descripción opcional" class="w-full" :rows="3" />
           </UFormField>
           <div class="grid grid-cols-2 gap-4">
-            <UFormField v-if="isEditing" label="Estado">
-              <USelect v-model="form.status" :items="statusOptions" class="w-full" />
-            </UFormField>
-            <UFormField label="Usuario asignado" required :class="isEditing ? '' : 'col-span-2'">
+            <UFormField label="Usuario asignado" required class="col-span-2">
               <USelect v-model="form.user_id" :items="usuarioOptions" placeholder="Selecciona un usuario…" class="w-full" />
             </UFormField>
           </div>
+          <UFormField v-if="!isEditing" label="Contrato (PDF)" required>
+            <div
+              class="flex items-center gap-3 px-3 py-2 rounded-lg border border-dashed border-gray-300 dark:border-gray-700 cursor-pointer hover:border-primary-400 transition-colors"
+              @click="fileInputRef?.click()"
+            >
+              <UIcon name="i-lucide-file-text" class="size-5 shrink-0" :class="contractFile ? 'text-primary-500' : 'text-gray-400'" />
+              <span class="text-sm truncate" :class="contractFile ? 'text-gray-900 dark:text-white' : 'text-gray-400'">
+                {{ contractFile ? contractFile.name : 'Selecciona un archivo PDF…' }}
+              </span>
+            </div>
+            <input ref="fileInputRef" type="file" accept=".pdf,application/pdf" class="hidden" @change="onFileChange" />
+          </UFormField>
           <UAlert v-if="formError" color="error" variant="soft" icon="i-lucide-circle-alert" :description="formError" />
         </div>
       </template>
@@ -146,6 +155,13 @@ const deletingProceso = ref<Proceso | null>(null)
 const formError = ref('')
 const procesos = ref<Proceso[]>([])
 const usuarios = ref<Usuario[]>([])
+const contractFile = ref<File | null>(null)
+const fileInputRef = ref<HTMLInputElement | null>(null)
+
+function onFileChange(e: Event) {
+  const input = e.target as HTMLInputElement
+  contractFile.value = input.files?.[0] ?? null
+}
 
 const form = reactive({ titulo: '', descripcion: '', status: 'pendiente', user_id: '' })
 
@@ -194,6 +210,8 @@ function openCreate() {
   isEditing.value = false
   editingId.value = null
   formError.value = ''
+  contractFile.value = null
+  if (fileInputRef.value) fileInputRef.value.value = ''
   Object.assign(form, { titulo: '', descripcion: '', status: 'pendiente', user_id: '' })
   isModalOpen.value = true
 }
@@ -214,6 +232,7 @@ function confirmDelete(p: Proceso) {
 async function saveProceso() {
   if (!form.titulo.trim()) { formError.value = 'El título es obligatorio'; return }
   if (!form.user_id) { formError.value = 'Debes asignar un usuario'; return }
+  if (!isEditing.value && !contractFile.value) { formError.value = 'El contrato es obligatorio'; return }
   saving.value = true
   formError.value = ''
   try {
@@ -221,17 +240,17 @@ async function saveProceso() {
       const payload: Record<string, unknown> = {
         titulo: form.titulo.trim(),
         descripcion: form.descripcion.trim() || null,
-        status: form.status,
         user_id: form.user_id,
-        completed_at: form.status === 'completado' ? new Date().toISOString() : null,
       }
       const { error } = await supabase.from('procesos').update(payload).eq('id', editingId.value)
       if (error) throw new Error(error.message)
     } else {
-      await $fetch('/api/admin/procesos', {
-        method: 'POST',
-        body: { titulo: form.titulo.trim(), descripcion: form.descripcion.trim() || null, user_id: form.user_id },
-      })
+      const fd = new FormData()
+      fd.append('titulo', form.titulo.trim())
+      if (form.descripcion.trim()) fd.append('descripcion', form.descripcion.trim())
+      fd.append('user_id', form.user_id)
+      fd.append('contrato', contractFile.value!)
+      await $fetch('/api/admin/procesos', { method: 'POST', body: fd })
     }
     isModalOpen.value = false
     await fetchProcesos()

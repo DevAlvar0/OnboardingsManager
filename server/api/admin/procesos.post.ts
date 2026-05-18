@@ -7,10 +7,16 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 401, statusMessage: 'No autorizado' })
   }
 
-  const { titulo, descripcion, user_id } = await readBody(event)
+  const parts = await readMultipartFormData(event)
+  const get = (name: string) => parts?.find(p => p.name === name)?.data?.toString()
+  const titulo = get('titulo')
+  const descripcion = get('descripcion')
+  const user_id = get('user_id')
+  const filePart = parts?.find(p => p.name === 'contrato')
 
   if (!titulo?.trim()) throw createError({ statusCode: 400, statusMessage: 'El título es obligatorio' })
   if (!user_id) throw createError({ statusCode: 400, statusMessage: 'El usuario es obligatorio' })
+  if (!filePart?.data?.length) throw createError({ statusCode: 400, statusMessage: 'El contrato es obligatorio' })
 
   const supabase = serverSupabaseServiceRole(event)
 
@@ -35,5 +41,18 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 500, statusMessage: tareasError.message })
   }
 
-  return proceso
+  const contratoPath = `${user_id}/contratos/${proceso.id}.pdf`
+  const { error: storageError } = await supabase
+    .storage
+    .from('onboarding-docs')
+    .upload(contratoPath, filePart.data, { contentType: 'application/pdf', upsert: false })
+
+  if (storageError) {
+    await supabase.from('procesos').delete().eq('id', proceso.id)
+    throw createError({ statusCode: 500, statusMessage: storageError.message })
+  }
+
+  await supabase.from('procesos').update({ contrato_path: contratoPath }).eq('id', proceso.id)
+
+  return { ...proceso, contrato_path: contratoPath }
 })
