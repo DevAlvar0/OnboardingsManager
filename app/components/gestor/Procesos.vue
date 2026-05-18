@@ -81,16 +81,7 @@
             </UFormField>
           </div>
           <UFormField v-if="!isEditing" label="Contrato (PDF)" required>
-            <div
-              class="flex items-center gap-3 px-3 py-2 rounded-lg border border-dashed border-gray-300 dark:border-gray-700 cursor-pointer hover:border-primary-400 transition-colors"
-              @click="fileInputRef?.click()"
-            >
-              <UIcon name="i-lucide-file-text" class="size-5 shrink-0" :class="contractFile ? 'text-primary-500' : 'text-gray-400'" />
-              <span class="text-sm truncate" :class="contractFile ? 'text-gray-900 dark:text-white' : 'text-gray-400'">
-                {{ contractFile ? contractFile.name : 'Selecciona un archivo PDF…' }}
-              </span>
-            </div>
-            <input ref="fileInputRef" type="file" accept=".pdf,application/pdf" class="hidden" @change="onFileChange" />
+            <UInput type="file" accept=".pdf,application/pdf" class="w-full" @change="onFileChange" />
           </UFormField>
           <UAlert v-if="formError" color="error" variant="soft" icon="i-lucide-circle-alert" :description="formError" />
         </div>
@@ -156,11 +147,9 @@ const formError = ref('')
 const procesos = ref<Proceso[]>([])
 const usuarios = ref<Usuario[]>([])
 const contractFile = ref<File | null>(null)
-const fileInputRef = ref<HTMLInputElement | null>(null)
 
 function onFileChange(e: Event) {
-  const input = e.target as HTMLInputElement
-  contractFile.value = input.files?.[0] ?? null
+  contractFile.value = (e.target as HTMLInputElement).files?.[0] ?? null
 }
 
 const form = reactive({ titulo: '', descripcion: '', status: 'pendiente', user_id: '' })
@@ -211,7 +200,6 @@ function openCreate() {
   editingId.value = null
   formError.value = ''
   contractFile.value = null
-  if (fileInputRef.value) fileInputRef.value.value = ''
   Object.assign(form, { titulo: '', descripcion: '', status: 'pendiente', user_id: '' })
   isModalOpen.value = true
 }

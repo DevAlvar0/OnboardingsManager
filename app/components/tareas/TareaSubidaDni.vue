@@ -40,34 +40,18 @@
           <p class="text-sm text-gray-500">Sube una foto clara de cada lado de tu DNI o NIE. Formatos aceptados: JPG, PNG.</p>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
-            <div class="space-y-2">
-              <p class="text-sm font-medium text-gray-700 dark:text-gray-300">Anverso (parte frontal)</p>
-              <label
-                class="flex flex-col items-center justify-center gap-2 h-32 rounded-xl border-2 border-dashed border-gray-200 dark:border-gray-700 cursor-pointer hover:border-primary-400 transition-colors"
-                :class="anversoPreview ? 'border-primary-400' : ''"
-              >
-                <img v-if="anversoPreview" :src="anversoPreview" class="h-full w-full object-cover rounded-xl" />
-                <template v-else>
-                  <UIcon name="i-lucide-upload" class="size-6 text-gray-400" />
-                  <span class="text-xs text-gray-400">Seleccionar imagen</span>
-                </template>
-                <input type="file" class="hidden" accept="image/*" @change="handleFile('anverso', $event)" />
-              </label>
+            <div class="space-y-3">
+              <UFormField label="Anverso (parte frontal)" required>
+                <img v-if="anversoPreview" :src="anversoPreview" alt="Vista previa anverso" class="w-full rounded-lg object-cover max-h-36 mb-2" />
+                <UInput type="file" accept="image/*" class="w-full" @change="handleFile('anverso', $event)" />
+              </UFormField>
             </div>
 
-            <div class="space-y-2">
-              <p class="text-sm font-medium text-gray-700 dark:text-gray-300">Reverso (parte trasera)</p>
-              <label
-                class="flex flex-col items-center justify-center gap-2 h-32 rounded-xl border-2 border-dashed border-gray-200 dark:border-gray-700 cursor-pointer hover:border-primary-400 transition-colors"
-                :class="reversoPreview ? 'border-primary-400' : ''"
-              >
-                <img v-if="reversoPreview" :src="reversoPreview" class="h-full w-full object-cover rounded-xl" />
-                <template v-else>
-                  <UIcon name="i-lucide-upload" class="size-6 text-gray-400" />
-                  <span class="text-xs text-gray-400">Seleccionar imagen</span>
-                </template>
-                <input type="file" class="hidden" accept="image/*" @change="handleFile('reverso', $event)" />
-              </label>
+            <div class="space-y-3">
+              <UFormField label="Reverso (parte trasera)" required>
+                <img v-if="reversoPreview" :src="reversoPreview" alt="Vista previa reverso" class="w-full rounded-lg object-cover max-h-36 mb-2" />
+                <UInput type="file" accept="image/*" class="w-full" @change="handleFile('reverso', $event)" />
+              </UFormField>
             </div>
           </div>
 
