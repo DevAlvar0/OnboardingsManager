@@ -1,6 +1,5 @@
 <template>
   <div class="p-6 space-y-6 max-w-6xl mx-auto">
-    <!-- Header -->
     <div class="flex items-center justify-between">
       <div>
         <h2 class="text-lg font-semibold text-gray-900 dark:text-white">Usuarios</h2>
@@ -9,7 +8,6 @@
       <UButton icon="i-lucide-user-plus" size="sm" @click="openCreate">Nuevo usuario</UButton>
     </div>
 
-    <!-- Table -->
     <UCard>
       <UTable :data="usuarios" :columns="columns" :loading="loading">
         <template #nombre-cell="{ row }">
@@ -66,23 +64,37 @@
               <UInput v-model="form.surname" placeholder="Apellidos" class="w-full" />
             </UFormField>
           </div>
+
+          <UFormField label="Email" required>
+            <UInput v-model="form.email" type="email" placeholder="correo@empresa.com" class="w-full" :disabled="isEditing" />
+          </UFormField>
+
+          <UFormField v-if="!isEditing" label="Contraseña" required>
+            <UInput v-model="form.password" type="password" placeholder="Contraseña temporal" class="w-full" />
+          </UFormField>
+
           <div class="grid grid-cols-2 gap-4">
-            <UFormField label="DNI">
+            <UFormField label="DNI / NIE">
               <UInput v-model="form.dni" placeholder="12345678A" class="w-full" />
             </UFormField>
+            <UFormField label="Fecha de nacimiento">
+              <UInput v-model="form.fecha_nacimiento" type="date" class="w-full" />
+            </UFormField>
+          </div>
+
+          <div class="grid grid-cols-2 gap-4">
             <UFormField label="Puesto">
               <UInput v-model="form.puesto" placeholder="Puesto o cargo" class="w-full" />
             </UFormField>
+            <UFormField label="Rol">
+              <USelect v-model="form.rol" :items="rolOptions" class="w-full" />
+            </UFormField>
           </div>
-          <UFormField label="Email" required>
-            <UInput v-model="form.email" type="email" placeholder="correo@ejemplo.com" class="w-full" :disabled="isEditing" />
+
+          <UFormField label="Domicilio">
+            <UInput v-model="form.domicilio" placeholder="Calle, número, ciudad" class="w-full" />
           </UFormField>
-          <UFormField v-if="!isEditing" label="Contraseña" required>
-            <UInput v-model="form.password" type="password" placeholder="Contraseña" class="w-full" />
-          </UFormField>
-          <UFormField label="Rol">
-            <USelect v-model="form.rol" :items="rolOptions" class="w-full" />
-          </UFormField>
+
           <UAlert v-if="errorMsg" color="error" variant="soft" icon="i-lucide-circle-alert" :description="errorMsg" />
         </div>
       </template>
@@ -126,10 +138,11 @@ interface Usuario {
   surname: string | null
   dni: string | null
   puesto: string | null
+  fecha_nacimiento: string | null
+  domicilio: string | null
   rol: string
 }
 
-const supabase = useSupabaseClient()
 const loading = ref(false)
 const saving = ref(false)
 const deleting = ref(false)
@@ -141,7 +154,10 @@ const deletingUsuario = ref<Usuario | null>(null)
 const errorMsg = ref('')
 const usuarios = ref<Usuario[]>([])
 
-const form = reactive({ name: '', surname: '', dni: '', email: '', password: '', puesto: '', rol: 'usuario' })
+const form = reactive({
+  email: '', password: '', name: '', surname: '',
+  dni: '', puesto: '', fecha_nacimiento: '', domicilio: '', rol: 'usuario',
+})
 
 const columns = [
   { id: 'nombre', header: 'Nombre' },
@@ -160,58 +176,57 @@ function openCreate() {
   isEditing.value = false
   editingId.value = null
   errorMsg.value = ''
-  Object.assign(form, { name: '', surname: '', dni: '', email: '', password: '', puesto: '', rol: 'usuario' })
+  Object.assign(form, { email: '', password: '', name: '', surname: '', dni: '', puesto: '', fecha_nacimiento: '', domicilio: '', rol: 'usuario' })
   isModalOpen.value = true
 }
 
-function openEdit(usuario: Usuario) {
+function openEdit(u: Usuario) {
   isEditing.value = true
-  editingId.value = usuario.id
+  editingId.value = u.id
   errorMsg.value = ''
   Object.assign(form, {
-    name: usuario.name ?? '',
-    surname: usuario.surname ?? '',
-    dni: usuario.dni ?? '',
-    email: usuario.email,
+    email: u.email,
     password: '',
-    puesto: usuario.puesto ?? '',
-    rol: usuario.rol,
+    name: u.name ?? '',
+    surname: u.surname ?? '',
+    dni: u.dni ?? '',
+    puesto: u.puesto ?? '',
+    fecha_nacimiento: u.fecha_nacimiento ?? '',
+    domicilio: u.domicilio ?? '',
+    rol: u.rol,
   })
   isModalOpen.value = true
 }
 
-function confirmDelete(usuario: Usuario) {
-  deletingUsuario.value = usuario
+function confirmDelete(u: Usuario) {
+  deletingUsuario.value = u
   isDeleteOpen.value = true
 }
 
 async function saveUsuario() {
-  if (!form.email.trim()) return
+  if (!form.email.trim()) { errorMsg.value = 'El email es obligatorio'; return }
   saving.value = true
   errorMsg.value = ''
-
-  if (isEditing.value && editingId.value) {
-    const { error } = await supabase
-      .from('users')
-      .update({ name: form.name || null, surname: form.surname || null, dni: form.dni || null, puesto: form.puesto || null, rol: form.rol })
-      .eq('id', editingId.value)
-    if (error) { errorMsg.value = error.message; saving.value = false; return }
-    isModalOpen.value = false
-    await fetchUsuarios()
-  } else {
-    if (!form.password) { errorMsg.value = 'La contraseña es obligatoria'; saving.value = false; return }
-    try {
+  try {
+    if (isEditing.value && editingId.value) {
+      await $fetch(`/api/admin/users/${editingId.value}`, {
+        method: 'PATCH',
+        body: { name: form.name, surname: form.surname, dni: form.dni, puesto: form.puesto, rol: form.rol, fecha_nacimiento: form.fecha_nacimiento, domicilio: form.domicilio },
+      })
+    } else {
+      if (!form.password.trim()) { errorMsg.value = 'La contraseña es obligatoria'; saving.value = false; return }
       await $fetch('/api/admin/users', {
         method: 'POST',
         body: { email: form.email, password: form.password, name: form.name, surname: form.surname, dni: form.dni, puesto: form.puesto, rol: form.rol },
       })
-      isModalOpen.value = false
-      await fetchUsuarios()
-    } catch (e: any) {
-      errorMsg.value = e?.data?.statusMessage || 'Error al crear el usuario'
     }
+    isModalOpen.value = false
+    await fetchUsuarios()
+  } catch (e: any) {
+    errorMsg.value = e?.data?.statusMessage ?? 'Error al guardar el usuario'
+  } finally {
+    saving.value = false
   }
-  saving.value = false
 }
 
 async function deleteUsuario() {
@@ -219,21 +234,19 @@ async function deleteUsuario() {
   deleting.value = true
   try {
     await $fetch(`/api/admin/users/${deletingUsuario.value.id}`, { method: 'DELETE' })
-    await fetchUsuarios()
     isDeleteOpen.value = false
+    await fetchUsuarios()
   } catch (e: any) {
-    errorMsg.value = e?.data?.statusMessage || 'Error al eliminar el usuario'
+    errorMsg.value = e?.data?.statusMessage ?? 'Error al eliminar el usuario'
+  } finally {
+    deleting.value = false
   }
-  deleting.value = false
 }
 
 async function fetchUsuarios() {
   loading.value = true
-  const { data } = await supabase
-    .from('users')
-    .select('id, email, name, surname, dni, puesto, rol')
-    .order('email', { ascending: true })
-  usuarios.value = (data as Usuario[]) ?? []
+  const data = await $fetch<Usuario[]>('/api/admin/users')
+  usuarios.value = data ?? []
   loading.value = false
 }
 

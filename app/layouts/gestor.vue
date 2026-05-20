@@ -9,16 +9,18 @@
       </template>
 
       <nav class="flex flex-col gap-1 px-3 pt-2">
-        <ULink
+        <button
           v-for="item in flatNavItems"
-          :key="item.to"
-          :to="item.to"
-          class="flex flex-col items-center gap-2 py-5 rounded-xl transition-colors text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 hover:text-gray-900 dark:hover:text-white"
-          active-class="bg-primary-50 dark:bg-primary-950 text-primary-600 dark:text-primary-400"
+          :key="item.view"
+          class="flex flex-col items-center gap-2 py-5 rounded-xl transition-colors w-full"
+          :class="view === item.view
+            ? 'bg-primary-50 dark:bg-primary-950 text-primary-600 dark:text-primary-400'
+            : 'text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 hover:text-gray-900 dark:hover:text-white'"
+          @click="switchView(item.view)"
         >
           <UIcon :name="item.icon" class="size-6" />
           <span class="text-sm font-medium">{{ item.label }}</span>
-        </ULink>
+        </button>
       </nav>
     </UDashboardSidebar>
 
@@ -61,19 +63,30 @@
 const supabase = useSupabaseClient()
 const authUser = useSupabaseUser()
 const route = useRoute()
+const { view } = useGestorView()
 
 const fullName = ref<string | null>(null)
 
 const flatNavItems = [
-  { label: 'Procesos', icon: 'i-lucide-clipboard-list', to: '/gestor' },
-  { label: 'Usuarios', icon: 'i-lucide-users', to: '/gestor/usuarios' },
-  { label: 'Revisiones', icon: 'i-lucide-clipboard-check', to: '/gestor/revisiones' },
+  { label: 'Procesos', icon: 'i-lucide-clipboard-list', view: 'procesos' as const },
+  { label: 'Usuarios', icon: 'i-lucide-users', view: 'usuarios' as const },
+  { label: 'Revisiones', icon: 'i-lucide-clipboard-check', view: 'revisiones' as const },
 ]
 
 const currentTitle = computed(() => {
-  const found = flatNavItems.find(item => item.to === route.path)
-  return found?.label ?? 'Panel de gestión'
+  if (route.path === '/gestor') {
+    return flatNavItems.find(item => item.view === view.value)?.label ?? 'Panel de gestión'
+  }
+  if (route.path.startsWith('/gestor/procesos/')) return 'Detalle del proceso'
+  return 'Panel de gestión'
 })
+
+async function switchView(v: typeof view.value) {
+  view.value = v
+  if (route.path !== '/gestor') {
+    await navigateTo('/gestor')
+  }
+}
 
 async function fetchName() {
   if (!authUser.value?.id) return
