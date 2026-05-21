@@ -1,64 +1,169 @@
-# Nuxt Starter Template
+# TFG — Gestor de Onboarding de Empleados
 
-[![Nuxt UI](https://img.shields.io/badge/Made%20with-Nuxt%20UI-00DC82?logo=nuxt&labelColor=020420)](https://ui.nuxt.com)
+Aplicación web para gestionar el proceso de incorporación (onboarding) de nuevos empleados. Construida con Nuxt 4, Nuxt UI v4, Supabase y Tailwind CSS v4.
 
-Use this template to get started with [Nuxt UI](https://ui.nuxt.com) quickly.
+---
 
-- [Live demo](https://starter-template.nuxt.dev/)
-- [Documentation](https://ui.nuxt.com/docs/getting-started/installation/nuxt)
+## Stack
 
-<a href="https://starter-template.nuxt.dev/" target="_blank">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://ui.nuxt.com/assets/templates/nuxt/starter-dark.png">
-    <source media="(prefers-color-scheme: light)" srcset="https://ui.nuxt.com/assets/templates/nuxt/starter-light.png">
-    <img alt="Nuxt Starter Template" src="https://ui.nuxt.com/assets/templates/nuxt/starter-light.png" width="830" height="466">
-  </picture>
-</a>
+| Capa | Tecnología |
+|------|-----------|
+| Framework | Nuxt 4 |
+| UI | Nuxt UI v4 + Tailwind CSS v4 |
+| Base de datos / Auth / Storage | Supabase |
+| Validación | Valibot |
+| Iconos | Lucide + Simple Icons |
+| Package manager | pnpm |
 
-> The starter template for Vue is on https://github.com/nuxt-ui-templates/starter-vue.
+---
 
-## Quick Start
+## Requisitos previos
 
-```bash [Terminal]
-npm create nuxt@latest -- -t ui
+- Node.js 20+
+- pnpm 10+
+- Proyecto de Supabase con las tablas y el bucket `onboarding-docs` creados
+
+---
+
+## Variables de entorno
+
+Copia `.env.example` a `.env` y rellena los valores:
+
+```env
+SUPABASE_URL=https://<project-ref>.supabase.co
+SUPABASE_KEY=<anon-public-key>
+NUXT_SUPABASE_SECRET_KEY=<service-role-key>
+DATABASE_URL=postgresql://...   # solo si usas migraciones locales
 ```
 
-## Deploy your own
+> `NUXT_SUPABASE_SECRET_KEY` es la **service role key**. Nunca la expongas en el cliente.
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-name=starter&repository-url=https%3A%2F%2Fgithub.com%2Fnuxt-ui-templates%2Fstarter&demo-image=https%3A%2F%2Fui.nuxt.com%2Fassets%2Ftemplates%2Fnuxt%2Fstarter-dark.png&demo-url=https%3A%2F%2Fstarter-template.nuxt.dev%2F&demo-title=Nuxt%20Starter%20Template&demo-description=A%20minimal%20template%20to%20get%20started%20with%20Nuxt%20UI.)
+---
 
-## Setup
-
-Make sure to install the dependencies:
+## Instalación y desarrollo
 
 ```bash
 pnpm install
+pnpm dev          # http://localhost:3000
 ```
-
-## Development Server
-
-Start the development server on `http://localhost:3000`:
 
 ```bash
-pnpm dev
+pnpm build        # compilar para producción
+pnpm preview      # previsualizar la build
+pnpm lint         # ESLint
+pnpm typecheck    # comprobación de tipos con vue-tsc
 ```
 
-## Production
+---
 
-Build the application for production:
+## Roles de usuario
 
-```bash
-pnpm build
+| Rol | Acceso |
+|-----|--------|
+| `gestor` | CRUD de usuarios, crear/asignar procesos, revisar y aprobar/rechazar tareas |
+| `usuario` | Ver sus procesos, completar las fases asignadas |
+
+El rol se guarda en `user_metadata.rol` del usuario de Supabase Auth.
+
+---
+
+## Flujo de onboarding
+
+Cada proceso tiene **4 fases (tareas)** que el usuario completa en orden:
+
+1. **Datos personales** — rellena nombre, DNI, puesto, domicilio, fecha de nacimiento
+2. **Subida de DNI** — sube foto del anverso y reverso del DNI
+3. **Políticas de empresa** — acepta las 6 políticas (se auto-aprueba)
+4. **Firma de contrato** — descarga el contrato y firma en el canvas
+
+Estados de tarea: `pendiente` → `pendiente_revision` → `aprobado` / `rechazado`
+
+El proceso pasa a `completado` automáticamente cuando las 4 tareas están aprobadas.
+
+---
+
+## Estructura de rutas
+
+```
+/login                      público
+/confirm                    callback OAuth
+/
+
+/gestor                     dashboard del gestor
+/gestor/usuarios            CRUD de usuarios
+/gestor/revisiones          tareas pendientes de revisión
+/gestor/procesos/[id]       detalle de proceso (gestor)
+
+/user                       dashboard del usuario
+/user/procesos/[id]         detalle de proceso (usuario)
+/user/tareas/[tareaId]      completar una tarea
 ```
 
-Locally preview production build:
+---
 
-```bash
-pnpm preview
+## API del servidor
+
+Todos los endpoints validan sesión con `supabase.auth.getUser()`.
+
+### Admin (`/api/admin/*`) — solo rol `gestor`
+
+| Método | Ruta | Descripción |
+|--------|------|-------------|
+| GET | `/api/admin/me` | Perfil del gestor |
+| GET | `/api/admin/users` | Listar usuarios |
+| POST | `/api/admin/users` | Crear usuario |
+| PATCH | `/api/admin/users/[id]` | Editar usuario |
+| DELETE | `/api/admin/users/[id]` | Eliminar usuario |
+| GET | `/api/admin/procesos` | Listar procesos |
+| POST | `/api/admin/procesos` | Crear proceso (auto-genera 4 tareas) |
+| GET | `/api/admin/procesos/[id]` | Detalle con tareas y URLs firmadas |
+| DELETE | `/api/admin/procesos/[id]` | Eliminar proceso |
+| GET | `/api/admin/revisiones` | Tareas en revisión |
+| PATCH | `/api/admin/tareas/[id]/revisar` | Aprobar o rechazar tarea |
+| GET | `/api/admin/tareas/[id]/archivos` | URLs firmadas de archivos de una tarea |
+
+### Usuario (`/api/user/*`)
+
+| Método | Ruta | Descripción |
+|--------|------|-------------|
+| GET | `/api/user/procesos` | Procesos del usuario autenticado |
+| GET | `/api/user/procesos/[id]` | Detalle de proceso |
+| GET | `/api/user/tareas/[id]` | Detalle de tarea con URLs firmadas |
+| POST | `/api/user/tareas/[id]/enviar` | Enviar fase (JSON) |
+| POST | `/api/user/tareas/[id]/subir-archivos` | Subir imágenes del DNI (multipart) |
+
+---
+
+## Esquema de base de datos
+
+```sql
+-- Usuarios (espeja auth.users)
+users (id, email, name, surname, dni, puesto, rol, fecha_nacimiento, domicilio)
+
+-- Procesos de onboarding
+procesos (id, titulo, descripcion, status, user_id, created_at, completed_at, contrato_path)
+
+-- Fases de cada proceso
+tareas (id, proceso_id, descripcion, tipo, status, completed_at,
+        archivo_dni_anverso, archivo_dni_reverso, archivo_firma)
 ```
 
-Check out the [deployment documentation](https://nuxt.com/docs/getting-started/deployment) for more information.
+**Tipos de tarea:** `datos_personales` | `subida_dni` | `politicas` | `firma_contrato`
 
-## Renovate integration
+**Storage:** bucket privado `onboarding-docs`
 
-Install [Renovate GitHub app](https://github.com/apps/renovate/installations/select_target) on your repository and you are good to go.
+```
+{userId}/{tareaId}/anverso.{ext}   # DNI anverso
+{userId}/{tareaId}/reverso.{ext}   # DNI reverso
+{userId}/{tareaId}/firma.png       # Firma del contrato
+```
+
+---
+
+## Notas de desarrollo
+
+- Usar siempre `getUser()`, nunca `getSession()` (inseguro en SSR).
+- No usar `serverSupabaseUser` — devuelve `id: undefined` en v2.0.6; usar `serverSupabaseClient` + `getUser()`.
+- Los tipos TypeScript del esquema están en `app/types/database.types.ts`. Regenerar con el MCP de Supabase si cambia el esquema.
+- Las páginas del gestor delegan la lógica en componentes de `app/components/gestor/`.
+- Las fases se renderizan con los componentes de `app/components/tareas/`.
