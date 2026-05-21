@@ -19,7 +19,10 @@
       "mcp__plugin_supabase_supabase__generate_typescript_types",
       "Bash(Get-ChildItem -Recurse -Depth 3 -Directory)",
       "Bash(xargs grep -l \"useDashboard\\\\|toggleSidebar\")",
-      "Bash(dir \"C:\\\\Users\\\\alvar\\\\Desktop\\\\TFG_Alvaro\\\\node_modules\\\\@nuxt\\\\ui\\\\dist\\\\runtime\\\\components\\\\\" | findstr Dashboard)"
+      "Bash(dir \"C:\\\\Users\\\\alvar\\\\Desktop\\\\TFG_Alvaro\\\\node_modules\\\\@nuxt\\\\ui\\\\dist\\\\runtime\\\\components\\\\\" | findstr Dashboard)",
+      "Skill(anthropic-skills:docx)",
+      "Skill(anthropic-skills:docx:*)",
+      "Bash(python \"C:\\\\Users\\\\alvar\\\\AppData\\\\Roaming\\\\Claude\\\\local-agent-mode-sessions\\\\skills-plugin\\\\004aa6a4-5ab2-4578-a8f8-b3e14d4a6e5c\\\\ae979c99-32ec-4577-8c7f-4735787cad20\\\\skills\\\\docx\\\\scripts\\\\office\\\\unpack.py\" \"C:\\\\Users\\\\alvar\\\\Downloads\\\\MANUAL DE INSTALACIÓN.docx\" \"C:\\\\Users\\\\alvar\\\\Downloads\\\\manual_unpacked\")"
     ]
   }
 }
